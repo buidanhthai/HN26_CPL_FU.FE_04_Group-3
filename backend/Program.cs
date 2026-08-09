@@ -88,13 +88,37 @@ app.UseAuthorization();
 app.MapControllers();
 
 // Khởi tạo/Cập nhật dữ liệu mẫu thời gian thực cho toàn hệ thống
-if (app.Environment.IsDevelopment() || Environment.GetEnvironmentVariable("SEED_DATA") == "true")
+if (app.Environment.IsDevelopment())
 {
-    await backend.Data.DataSeeder.SeedLiveDemoDataAsync(app.Services);
+    if (Environment.GetEnvironmentVariable("SEED_DATA") == "true")
+    {
+        await backend.Data.DataSeeder.SeedLiveDemoDataAsync(app.Services);
+    }
+    else
+    {
+        await backend.Data.DataSeeder.MigrateDatabaseAsync(app.Services);
+    }
 }
 else
 {
-    await backend.Data.DataSeeder.MigrateDatabaseAsync(app.Services);
+    // Trên Production (Render / Linux Docker)
+    if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CONNECTION_STRING")))
+    {
+        Console.WriteLine("[CRITICAL ERROR]: Biến môi trường CONNECTION_STRING chưa được cấu hình trên Render!");
+        Console.WriteLine("Ứng dụng chạy trên Linux không thể dùng chuỗi kết nối cục bộ (Trusted_Connection=True).");
+        Console.WriteLine("Vui lòng cấu hình CONNECTION_STRING trong tab Environment trên Render Dashboard.");
+    }
+    else
+    {
+        if (Environment.GetEnvironmentVariable("SEED_DATA") == "true")
+        {
+            await backend.Data.DataSeeder.SeedLiveDemoDataAsync(app.Services);
+        }
+        else
+        {
+            await backend.Data.DataSeeder.MigrateDatabaseAsync(app.Services);
+        }
+    }
 }
 
 app.Run();
