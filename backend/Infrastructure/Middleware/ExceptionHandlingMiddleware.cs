@@ -31,6 +31,13 @@ namespace backend.Infrastructure.Middleware
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"[Unhandled Exception]: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+                if (ex.InnerException != null)
+                {
+                    Console.WriteLine($"[Inner Exception]: {ex.InnerException.Message}");
+                    Console.WriteLine(ex.InnerException.StackTrace);
+                }
                 await HandleExceptionAsync(context, ex);
             }
         }
