@@ -17,4 +17,4 @@ services:
       - key: ALLOWED_ORIGINS
         value: "*" # Or your Vercel deployment URL
       - key: SEED_DATA
-        value: "true" # Set to "true" to seed demo data on first start
+        value: "false" # Set to "true" to seed demo data on first start, "false" to disable.

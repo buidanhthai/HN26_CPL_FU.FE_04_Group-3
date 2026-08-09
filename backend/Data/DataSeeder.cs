@@ -34,16 +34,17 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder Column Migration Warning]: {sqlEx.Message}");
                 }
 
-                await SeedActiveDashboardBookingAsync(context);
-                await SeedBobOverdueBookingAsync(context);
-                await SeedStaffOperationalTasksAsync(context);
-                await SeedCustomerRequestsAsync(context);
-                await Seeders.MaintenanceSeeder.SeedMaintenanceDataAsync(context);
-                await Seeders.OverdueBookingSeeder.SeedOverdueBookingAsync(context);
-                await Seeders.HappyPathSeeder.SeedHappyPathAsync(context);
-                await Seeders.ExceptionPathSeeder.SeedExceptionPathsAsync(context);
-                await Seeders.EdgeCasePathSeeder.SeedEdgeCasesAsync(context);
-                await Seeders.BoundaryDataSeeder.SeedBoundaryDataAsync(context);
+                // Commented out to prevent seeding mock transactional data and avoid conflicts
+                // await SeedActiveDashboardBookingAsync(context);
+                // await SeedBobOverdueBookingAsync(context);
+                // await SeedStaffOperationalTasksAsync(context);
+                // await SeedCustomerRequestsAsync(context);
+                // await Seeders.MaintenanceSeeder.SeedMaintenanceDataAsync(context);
+                // await Seeders.OverdueBookingSeeder.SeedOverdueBookingAsync(context);
+                // await Seeders.HappyPathSeeder.SeedHappyPathAsync(context);
+                // await Seeders.ExceptionPathSeeder.SeedExceptionPathsAsync(context);
+                // await Seeders.EdgeCasePathSeeder.SeedEdgeCasesAsync(context);
+                // await Seeders.BoundaryDataSeeder.SeedBoundaryDataAsync(context);
 
                 await context.SaveChangesAsync();
             }
