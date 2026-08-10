@@ -5,12 +5,13 @@ namespace backend.DTOs
     public class TaskDto
     {
         public int Id { get; set; }
-        public int BookingId { get; set; }
+        public int? BookingId { get; set; }
         public int? SpaceAssetId { get; set; }
         public string? RoomNumber { get; set; } // Số phòng (LocationName + AssetName)
         public string TaskCategory { get; set; } = string.Empty;
         public string? TaskDescription { get; set; }
         public int RequiredStaffCount { get; set; }
+        public int AssignedStaffCount { get; set; }
         public string TaskStatus { get; set; } = "Unassigned";
         public string Priority { get; set; } = "MEDIUM";
         public DateTime? Deadline { get; set; }
@@ -36,7 +37,7 @@ namespace backend.DTOs
 
     public class CreateTaskDto
     {
-        public int BookingId { get; set; }
+        public int? BookingId { get; set; }
         public int? SpaceAssetId { get; set; }
         public string TaskCategory { get; set; } = string.Empty;
         public string? TaskDescription { get; set; }

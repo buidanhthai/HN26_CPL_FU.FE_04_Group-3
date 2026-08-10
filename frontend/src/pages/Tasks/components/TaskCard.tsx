@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task } from '../../../types/task.types';
 import { TaskHistoryTimeline } from './TaskHistoryTimeline';
+import { TaskCompleteForm } from './TaskCompleteForm';
 
 interface TaskCardProps {
   task: Task;
@@ -21,8 +22,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onUnassign,
   onDelete,
 }) => {
-  const [evidenceNote, setEvidenceNote] = useState('');
-  const [evidenceImg, setEvidenceImg] = useState('');
   const [showCompleteForm, setShowCompleteForm] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
 
@@ -34,7 +33,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   const now = Date.now();
   const deadlineTime = t.deadline ? new Date(t.deadline).getTime() : 0;
   const isOverdue = t.deadline && deadlineTime < now && !isCompleted;
-  const isNearDeadline = t.deadline && !isCompleted && !isOverdue && (deadlineTime - now <= 30 * 60 * 1000); // <= 30 minutes
+  
+  // SLA alert threshold: 15 mins for customer requests, 30 mins for normal tasks
+  const thresholdMs = t.isCustomerRequest ? 15 * 60 * 1000 : 30 * 60 * 1000;
+  const isNearDeadline = t.deadline && !isCompleted && !isOverdue && (deadlineTime - now <= thresholdMs);
 
   // Compute card border and backgrounds
   let borderStyle = '1px solid var(--border-color)';
@@ -87,17 +89,31 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="task-item-category" style={{
-            padding: '4px 8px',
-            backgroundColor: 'var(--surface-color)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '4px',
-            fontSize: '0.75rem',
-            fontWeight: 'bold',
-            color: 'var(--secondary-text)'
-          }}>
-            {t.taskCategory}
-          </span>
+          {t.isCustomerRequest ? (
+            <span className="task-item-category" style={{
+              padding: '4px 8px',
+              backgroundColor: t.customerRequestType === 'INCIDENT' ? 'rgba(224, 122, 95, 0.12)' : 'rgba(212, 163, 115, 0.12)',
+              border: `1px solid ${t.customerRequestType === 'INCIDENT' ? '#e07a5f' : '#d4a373'}`,
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              color: t.customerRequestType === 'INCIDENT' ? '#e07a5f' : '#d4a373'
+            }}>
+              {t.customerRequestType === 'INCIDENT' ? '⚠️ SỰ CỐ KHÁCH BÁO' : '🛎️ YÊU CẦU DỊCH VỤ'}
+            </span>
+          ) : (
+            <span className="task-item-category" style={{
+              padding: '4px 8px',
+              backgroundColor: 'var(--surface-color)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '4px',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              color: 'var(--secondary-text)'
+            }}>
+              {t.taskCategory}
+            </span>
+          )}
           
           <span className={`badge badge-${t.taskStatus.toLowerCase().replace('_', '')} text-xs font-semibold px-2 py-0.5 rounded border ${
             t.taskStatus === 'Unassigned' 
@@ -113,15 +129,29 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             {t.priority}
           </span>
 
+          {/* Staffing Status Badges */}
+          {!isCompleted && (() => {
+            const currentAllocated = t.assignedStaffCount !== undefined ? t.assignedStaffCount : (t.assignedStaff ? 1 : 0);
+            return currentAllocated < t.requiredStaffCount ? (
+              <span className="badge bg-rose-50 text-rose-750 border border-rose-200 text-xs font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                🚨 THIẾU NGƯỜI ({currentAllocated}/{t.requiredStaffCount})
+              </span>
+            ) : (
+              <span className="badge bg-emerald-50 text-emerald-750 border border-emerald-200 text-xs font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                ✅ ĐỦ NGƯỜI ({currentAllocated}/{t.requiredStaffCount})
+              </span>
+            );
+          })()}
+
           {/* Time Warning Badges (Derived Status) */}
           {isOverdue && (
             <span className="badge bg-red-100 text-red-700 border border-red-300 text-xs font-bold px-2 py-0.5 rounded animate-pulse">
-              🚨 QUÁ HẠN
+              {t.isCustomerRequest ? '🚨 TRỄ HẠN SLA' : '🚨 QUÁ HẠN'}
             </span>
           )}
           {isNearDeadline && (
-            <span className="badge bg-amber-100 text-amber-700 border border-amber-300 text-xs font-bold px-2 py-0.5 rounded">
-              ⏳ SẮP TRỄ HẠN
+            <span className="badge bg-amber-100 text-amber-700 border border-amber-300 text-xs font-bold px-2 py-0.5 rounded animate-pulse">
+              {t.isCustomerRequest ? '⏳ SẮP TRỄ SLA (<15ph)' : '⏳ SẮP TRỄ HẠN'}
             </span>
           )}
         </div>
@@ -136,8 +166,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         </div>
         
         <div className="text-xs text-[var(--secondary-text)]">
-          {t.roomNumber ? `📍 Phòng: ${t.roomNumber} | ` : ''} 
-          Mã đơn: #{t.bookingId}
+          {t.isCustomerRequest ? (
+            <>
+              👤 Khách hàng: <strong style={{ color: 'var(--primary-text)' }}>{t.customerName}</strong>
+              {t.roomNumber ? ` | 📍 Phòng: ${t.roomNumber}` : ''}
+              {t.bookingId ? ` | Mã đơn: #${t.bookingId}` : ''}
+            </>
+          ) : (
+            <>
+              {t.roomNumber ? `📍 Phòng: ${t.roomNumber} | ` : ''} 
+              Mã đơn: #{t.bookingId}
+            </>
+          )}
           {t.deadline ? ` | ⏱️ Hạn chót: ${new Date(t.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}` : ''}
         </div>
 
@@ -208,45 +248,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         )}
 
         {showCompleteForm && (
-          <div className="flex flex-col gap-2 mt-2 w-full max-w-[250px] bg-[var(--background-color)] p-3 rounded border border-[var(--border-color)] text-left shadow-sm">
-            <label className="text-[10px] text-[var(--secondary-text)] font-semibold">Ghi chú nghiệm thu:</label>
-            <input 
-              type="text" 
-              placeholder="Ví dụ: Đã dọn dẹp sạch sẽ..." 
-              className="form-input text-xs" 
-              style={{ padding: '6px 8px', width: '100%', boxSizing: 'border-box' }}
-              value={evidenceNote}
-              onChange={(e) => setEvidenceNote(e.target.value)}
-            />
-            <label className="text-[10px] text-[var(--secondary-text)] font-semibold mt-1">Ảnh nghiệm thu (URL):</label>
-            <input 
-              type="text" 
-              placeholder="Đường dẫn ảnh..." 
-              className="form-input text-xs" 
-              style={{ padding: '6px 8px', width: '100%', boxSizing: 'border-box' }}
-              value={evidenceImg}
-              onChange={(e) => setEvidenceImg(e.target.value)}
-            />
-            <div className="flex gap-2 justify-end mt-2">
-              <button 
-                onClick={() => setShowCompleteForm(false)} 
-                className="text-xs text-[var(--secondary-text)] hover:text-[var(--primary-text)] cursor-pointer"
-                style={{ background: 'none', border: 'none' }}
-              >
-                Hủy
-              </button>
-              <button 
-                onClick={() => {
-                  onComplete(t.id, evidenceNote, evidenceImg);
-                  setShowCompleteForm(false);
-                }} 
-                className="btn btn-primary text-[10px] cursor-pointer"
-                style={{ padding: '4px 8px', minWidth: 'auto' }}
-              >
-                Xác nhận
-              </button>
-            </div>
-          </div>
+          <TaskCompleteForm
+            taskId={t.id}
+            onCancel={() => setShowCompleteForm(false)}
+            onConfirm={(taskId, note, img) => {
+              onComplete(taskId, note, img);
+              setShowCompleteForm(false);
+            }}
+          />
         )}
 
         {/* Delete option strictly restricted to ADMIN role */}

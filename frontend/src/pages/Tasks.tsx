@@ -5,6 +5,7 @@ import { AuthContext } from '../context/AuthContext';
 import { TaskPool } from './Tasks/components/TaskPool';
 import { CreateTaskForm } from './Tasks/components/CreateTaskForm';
 import { TaskToolbar } from './Tasks/components/TaskToolbar';
+import api from '../services/api';
 
 const Tasks: React.FC = () => {
   const { user } = useContext(AuthContext) || {};
@@ -24,16 +25,106 @@ const Tasks: React.FC = () => {
   const fetchTasks = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await taskService.getTasks({
-        search: search.trim() || undefined,
-        status: status || undefined,
-        priority: priority || undefined,
-        category: category || undefined,
-        assignedToMe: assignedToMe || undefined,
-        sortBy,
-        sortOrder,
+      
+      // Fetch both tasks and user requests in parallel
+      const [tasksRes, requestsRes] = await Promise.all([
+        taskService.getTasks({
+          search: search.trim() || undefined,
+          status: status || undefined,
+          priority: priority || undefined,
+          category: (category !== 'CUSTOMER_SERVICE' && category !== 'CUSTOMER_INCIDENT') ? (category || undefined) : undefined,
+          assignedToMe: assignedToMe || undefined,
+          sortBy,
+          sortOrder,
+        }),
+        api.get<any[]>('/user-requests')
+      ]);
+
+      // Map User Requests to the standard Task interface
+      const mappedRequests: Task[] = (requestsRes.data || []).map(req => {
+        const createdDate = new Date(req.createdAt);
+        // SLA: 60 minutes from creation
+        const deadlineDate = new Date(createdDate.getTime() + 60 * 60 * 1000);
+        
+        return {
+          id: req.id + 100000, // Offset to avoid key collision
+          bookingId: req.bookingId || undefined,
+          roomNumber: req.roomName,
+          taskCategory: req.type === 'INCIDENT' ? 'CUSTOMER_INCIDENT' : 'CUSTOMER_SERVICE',
+          taskDescription: req.detail ? `${req.title}: ${req.detail}` : req.title,
+          requiredStaffCount: 1,
+          assignedStaffCount: req.status === 'Pending' ? 0 : 1,
+          taskStatus: req.status === 'Pending' ? 'Unassigned' : (req.status === 'In_Progress' ? 'In_Progress' : 'Completed'),
+          priority: req.type === 'INCIDENT' ? 'HIGH' : 'MEDIUM',
+          deadline: deadlineDate.toISOString(),
+          createdAt: req.createdAt,
+          isCustomerRequest: true,
+          customerRequestType: req.type,
+          customerName: req.customerName,
+          taskLogs: req.resolvedNote ? [
+            {
+              id: req.id,
+              userFullName: 'Hệ thống/Nhân viên',
+              actionDescription: `Yêu cầu đã được giải quyết. Ghi chú: ${req.resolvedNote}`,
+              timestamp: req.createdAt
+            }
+          ] : []
+        };
       });
-      setTasks(data);
+
+      // Filter customer requests locally
+      const filteredRequests = mappedRequests.filter(req => {
+        if (status) {
+          if (status === 'Unassigned' && req.taskStatus !== 'Unassigned') return false;
+          if (status === 'In_Progress' && req.taskStatus !== 'In_Progress') return false;
+          if (status === 'Completed' && req.taskStatus !== 'Completed') return false;
+        }
+        if (priority && req.priority !== priority) return false;
+        if (category) {
+          if (category === 'CUSTOMER_SERVICE' && req.customerRequestType !== 'SERVICE') return false;
+          if (category === 'CUSTOMER_INCIDENT' && req.customerRequestType !== 'INCIDENT') return false;
+          if (category !== 'CUSTOMER_SERVICE' && category !== 'CUSTOMER_INCIDENT') return false;
+        }
+        if (search) {
+          const lower = search.toLowerCase();
+          const descMatch = req.taskDescription?.toLowerCase().includes(lower);
+          const roomMatch = req.roomNumber?.toLowerCase().includes(lower);
+          const nameMatch = req.customerName?.toLowerCase().includes(lower);
+          if (!descMatch && !roomMatch && !nameMatch) return false;
+        }
+        if (assignedToMe) {
+          // Since user requests don't track staff allocations directly, hide under "Assigned to me"
+          return false;
+        }
+        return true;
+      });
+
+      // If user specifically filtered by an internal task category, exclude customer requests
+      const showCustomerRequests = !category || category === 'CUSTOMER_SERVICE' || category === 'CUSTOMER_INCIDENT';
+      let combined = [...tasksRes, ...(showCustomerRequests ? filteredRequests : [])];
+
+      // Perform unified sorting
+      if (sortBy === 'priority') {
+        const pWeight = (p: string) => p === 'URGENT' ? 4 : p === 'HIGH' ? 3 : p === 'MEDIUM' ? 2 : 1;
+        combined.sort((a, b) => {
+          const diff = pWeight(b.priority) - pWeight(a.priority);
+          return sortOrder === 'desc' ? diff : -diff;
+        });
+      } else if (sortBy === 'deadline') {
+        combined.sort((a, b) => {
+          if (!a.deadline) return 1;
+          if (!b.deadline) return -1;
+          const diff = new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+          return sortOrder === 'desc' ? -diff : diff;
+        });
+      } else {
+        combined.sort((a, b) => {
+          const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          return sortOrder === 'desc' ? -diff : diff;
+        });
+      }
+
+      setTasks(combined);
     } catch (err: any) {
       console.error(err);
       setTasks([]);
@@ -42,7 +133,6 @@ const Tasks: React.FC = () => {
     }
   }, [search, status, priority, category, assignedToMe, sortBy, sortOrder]);
 
-  // Debounce search input
   useEffect(() => {
     const handler = setTimeout(() => {
       fetchTasks();
@@ -57,8 +147,12 @@ const Tasks: React.FC = () => {
 
   const handleClaim = async (id: number) => {
     try {
-      await taskService.claimTask(id);
-      await fetchTasks(); // Refresh list to show assigned staff & status
+      if (id >= 100000) {
+        await api.patch(`/user-requests/${id - 100000}`, { status: 'In_Progress' });
+      } else {
+        await taskService.claimTask(id);
+      }
+      await fetchTasks();
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Có lỗi xảy ra khi nhận việc.');
       await fetchTasks();
@@ -67,7 +161,11 @@ const Tasks: React.FC = () => {
 
   const handleComplete = async (id: number, completionNote?: string, evidenceImageUrl?: string) => {
     try {
-      await taskService.completeTask(id, { completionNote, evidenceImageUrl });
+      if (id >= 100000) {
+        await api.patch(`/user-requests/${id - 100000}`, { status: 'Resolved', resolvedNote: completionNote });
+      } else {
+        await taskService.completeTask(id, { completionNote, evidenceImageUrl });
+      }
       await fetchTasks();
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Có lỗi xảy ra khi hoàn thành việc.');
@@ -76,7 +174,11 @@ const Tasks: React.FC = () => {
 
   const handleUnassign = async (id: number) => {
     try {
-      await taskService.unassignTask(id);
+      if (id >= 100000) {
+        await api.patch(`/user-requests/${id - 100000}`, { status: 'Pending' });
+      } else {
+        await taskService.unassignTask(id);
+      }
       await fetchTasks();
     } catch (err: any) {
       alert(err?.response?.data?.message || 'Có lỗi xảy ra khi trả việc.');
@@ -84,6 +186,10 @@ const Tasks: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
+    if (id >= 100000) {
+      alert('Không thể xóa yêu cầu trực tiếp từ khách hàng.');
+      return;
+    }
     if (!window.confirm('Xác nhận xóa nhiệm vụ này?')) return;
     try {
       await taskService.deleteTask(id);
@@ -99,7 +205,7 @@ const Tasks: React.FC = () => {
         <div>
           <h1 className="page-title" style={{ margin: 0 }}>Điều phối Hậu cần & Nhiệm vụ</h1>
           <p className="page-desc" style={{ margin: '4px 0 0 0' }}>
-            Quản lý và thực thi các công việc chuẩn bị cho phòng họp / chỗ ngồi ca trực.
+            Quản lý và thực thi các công việc chuẩn bị cho phòng họp, chỗ ngồi và yêu cầu từ khách hàng.
           </p>
         </div>
         <button 
@@ -111,7 +217,6 @@ const Tasks: React.FC = () => {
         </button>
       </div>
 
-      {/* Filter Toolbar */}
       <TaskToolbar
         search={search}
         setSearch={setSearch}
@@ -131,7 +236,6 @@ const Tasks: React.FC = () => {
       />
 
       <div style={{ width: '100%' }}>
-        {/* Tasks List */}
         <TaskPool
           tasks={tasks}
           loading={loading}
@@ -146,7 +250,7 @@ const Tasks: React.FC = () => {
 
       {showCreateModal && (
         <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-content" style={{ width: '480px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content" style={{ width: '100%', maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">Tạo nhiệm vụ khẩn cấp</div>
             <CreateTaskForm onCreate={handleCreate} onClose={() => setShowCreateModal(false)} />
           </div>

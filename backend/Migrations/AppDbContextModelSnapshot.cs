@@ -270,15 +270,15 @@ namespace backend.Migrations
                             AssetId = 1,
                             BookingCode = "BK-260716-01",
                             BookingStatus = "Awaiting_Payment",
-                            CreatedAt = new DateTime(2026, 8, 4, 1, 39, 39, 46, DateTimeKind.Utc).AddTicks(8700),
-                            EndTime = new DateTime(2026, 8, 5, 3, 39, 39, 46, DateTimeKind.Utc).AddTicks(7824),
+                            CreatedAt = new DateTime(2026, 8, 10, 9, 49, 4, 69, DateTimeKind.Utc).AddTicks(9840),
+                            EndTime = new DateTime(2026, 8, 11, 11, 49, 4, 69, DateTimeKind.Utc).AddTicks(9050),
                             LayoutId = 1,
                             NoShowTimeoutMinutes = 30,
-                            PaymentDeadline = new DateTime(2026, 8, 4, 1, 49, 39, 46, DateTimeKind.Utc).AddTicks(8515),
+                            PaymentDeadline = new DateTime(2026, 8, 10, 9, 59, 4, 69, DateTimeKind.Utc).AddTicks(9667),
                             RefundAmount = 0.0m,
                             SnapshotBasePrice = 50000m,
                             SnapshotPriceModifier = 0m,
-                            StartTime = new DateTime(2026, 8, 5, 1, 39, 39, 46, DateTimeKind.Utc).AddTicks(7603),
+                            StartTime = new DateTime(2026, 8, 11, 9, 49, 4, 69, DateTimeKind.Utc).AddTicks(8859),
                             UserId = 3
                         },
                         new
@@ -288,14 +288,14 @@ namespace backend.Migrations
                             AssetId = 2,
                             BookingCode = "BK-260716-02",
                             BookingStatus = "Confirmed",
-                            CreatedAt = new DateTime(2026, 8, 4, 1, 39, 39, 46, DateTimeKind.Utc).AddTicks(8827),
-                            EndTime = new DateTime(2026, 8, 6, 5, 39, 39, 46, DateTimeKind.Utc).AddTicks(8826),
+                            CreatedAt = new DateTime(2026, 8, 10, 9, 49, 4, 69, DateTimeKind.Utc).AddTicks(9964),
+                            EndTime = new DateTime(2026, 8, 12, 13, 49, 4, 69, DateTimeKind.Utc).AddTicks(9962),
                             LayoutId = 1,
                             NoShowTimeoutMinutes = 30,
                             RefundAmount = 0.0m,
                             SnapshotBasePrice = 1200000m,
                             SnapshotPriceModifier = 50000m,
-                            StartTime = new DateTime(2026, 8, 6, 1, 39, 39, 46, DateTimeKind.Utc).AddTicks(8825),
+                            StartTime = new DateTime(2026, 8, 12, 9, 49, 4, 69, DateTimeKind.Utc).AddTicks(9962),
                             UserId = 4
                         },
                         new
@@ -305,14 +305,14 @@ namespace backend.Migrations
                             AssetId = 2,
                             BookingCode = "BK-260716-03",
                             BookingStatus = "Checked_In",
-                            CreatedAt = new DateTime(2026, 8, 4, 1, 39, 39, 46, DateTimeKind.Utc).AddTicks(8832),
-                            EndTime = new DateTime(2026, 8, 4, 3, 39, 39, 46, DateTimeKind.Utc).AddTicks(8831),
+                            CreatedAt = new DateTime(2026, 8, 10, 9, 49, 4, 69, DateTimeKind.Utc).AddTicks(9968),
+                            EndTime = new DateTime(2026, 8, 10, 11, 49, 4, 69, DateTimeKind.Utc).AddTicks(9967),
                             LayoutId = 2,
                             NoShowTimeoutMinutes = 30,
                             RefundAmount = 0.0m,
                             SnapshotBasePrice = 900000m,
                             SnapshotPriceModifier = 0m,
-                            StartTime = new DateTime(2026, 8, 4, 0, 39, 39, 46, DateTimeKind.Utc).AddTicks(8830),
+                            StartTime = new DateTime(2026, 8, 10, 8, 49, 4, 69, DateTimeKind.Utc).AddTicks(9966),
                             UserId = 3
                         });
                 });
@@ -448,7 +448,7 @@ namespace backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("BookingId")
+                    b.Property<int?>("BookingId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -502,7 +502,7 @@ namespace backend.Migrations
                         {
                             Id = 1,
                             BookingId = 2,
-                            CreatedAt = new DateTime(2026, 8, 4, 1, 39, 39, 52, DateTimeKind.Utc).AddTicks(1153),
+                            CreatedAt = new DateTime(2026, 8, 10, 9, 49, 4, 76, DateTimeKind.Utc).AddTicks(6411),
                             Priority = "MEDIUM",
                             RequiredStaffCount = 1,
                             TaskCategory = "LOGISTICS",
@@ -513,7 +513,7 @@ namespace backend.Migrations
                         {
                             Id = 2,
                             BookingId = 3,
-                            CreatedAt = new DateTime(2026, 8, 4, 1, 39, 39, 52, DateTimeKind.Utc).AddTicks(1292),
+                            CreatedAt = new DateTime(2026, 8, 10, 9, 49, 4, 76, DateTimeKind.Utc).AddTicks(6537),
                             Priority = "MEDIUM",
                             RequiredStaffCount = 1,
                             TaskCategory = "CLEANING",
@@ -655,6 +655,9 @@ namespace backend.Migrations
 
                     b.Property<string>("RequestType")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResolvedNote")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RoomName")
@@ -996,7 +999,7 @@ namespace backend.Migrations
                             CreatedAt = new DateTime(2026, 7, 6, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@example.com",
                             FullName = "System Admin",
-                            PasswordHash = "$2a$11$OCMpUcmBqIuKhkAJN6JDU.3tUGu9GS5lB4mPLw.hDi/WXgHGtXzWy",
+                            PasswordHash = "$2a$11$x8.xNoGA3eh7fhpPVdvcyOr3wVgByWSQeL0MuYMPtTgdOxBCd4nrG",
                             Role = "ADMIN"
                         },
                         new
@@ -1005,7 +1008,7 @@ namespace backend.Migrations
                             CreatedAt = new DateTime(2026, 7, 6, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "staff@example.com",
                             FullName = "John Staff",
-                            PasswordHash = "$2a$11$OCMpUcmBqIuKhkAJN6JDU.3tUGu9GS5lB4mPLw.hDi/WXgHGtXzWy",
+                            PasswordHash = "$2a$11$x8.xNoGA3eh7fhpPVdvcyOr3wVgByWSQeL0MuYMPtTgdOxBCd4nrG",
                             Role = "STAFF"
                         },
                         new
@@ -1014,7 +1017,7 @@ namespace backend.Migrations
                             CreatedAt = new DateTime(2026, 7, 6, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "alice@example.com",
                             FullName = "Alice User",
-                            PasswordHash = "$2a$11$OCMpUcmBqIuKhkAJN6JDU.3tUGu9GS5lB4mPLw.hDi/WXgHGtXzWy",
+                            PasswordHash = "$2a$11$x8.xNoGA3eh7fhpPVdvcyOr3wVgByWSQeL0MuYMPtTgdOxBCd4nrG",
                             Role = "USER"
                         },
                         new
@@ -1023,7 +1026,7 @@ namespace backend.Migrations
                             CreatedAt = new DateTime(2026, 7, 6, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "bob@example.com",
                             FullName = "Bob User",
-                            PasswordHash = "$2a$11$OCMpUcmBqIuKhkAJN6JDU.3tUGu9GS5lB4mPLw.hDi/WXgHGtXzWy",
+                            PasswordHash = "$2a$11$x8.xNoGA3eh7fhpPVdvcyOr3wVgByWSQeL0MuYMPtTgdOxBCd4nrG",
                             Role = "USER"
                         });
                 });
@@ -1117,8 +1120,7 @@ namespace backend.Migrations
                     b.HasOne("backend.Entities.Booking", "Booking")
                         .WithMany("InternalTasks")
                         .HasForeignKey("BookingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("backend.Entities.SpaceAsset", "SpaceAsset")
                         .WithMany()

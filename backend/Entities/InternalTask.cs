@@ -6,7 +6,7 @@ namespace backend.Entities
     public class InternalTask
     {
         public int Id { get; set; }
-        public int BookingId { get; set; }
+        public int? BookingId { get; set; }
         public int? SpaceAssetId { get; set; }
         public string TaskCategory { get; set; } = string.Empty; // FRONT_DESK, TECHNICAL, F_B, LOGISTICS
         public string? TaskDescription { get; set; }

@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { SidebarUserBlock } from './SidebarUserBlock';
 
 const Sidebar: React.FC = () => {
   const authContext = useContext(AuthContext);
@@ -25,13 +26,16 @@ const Sidebar: React.FC = () => {
       width: '260px',
       minWidth: '260px',
       backgroundColor: 'var(--surface-color)',
-      minHeight: '100vh',
+      height: '100vh',
+      position: 'sticky',
+      top: 0,
       borderRight: '1px solid var(--border-color)',
       paddingTop: '25px',
       boxSizing: 'border-box',
       display: 'flex',
       flexDirection: 'column',
-      justifyContent: 'space-between'
+      justifyContent: 'space-between',
+      overflowY: 'auto'
     }}>
       <div>
         <Link to="/" style={{
@@ -105,10 +109,7 @@ const Sidebar: React.FC = () => {
                 Vận hành nội bộ
               </div>
               <NavLink to="/tasks" style={linkStyle}>
-                <span>📋</span> Quản lý công việc
-              </NavLink>
-              <NavLink to="/user-requests" style={linkStyle}>
-                <span>🎧</span> Yêu cầu khách hàng
+                <span>📋</span> Điều phối & Yêu cầu
               </NavLink>
               <NavLink to="/space-assets" style={linkStyle}>
                 <span>🏢</span> Thiết lập tài sản
@@ -126,7 +127,9 @@ const Sidebar: React.FC = () => {
         </div>
       </div>
 
-
+      {user && authContext && (
+        <SidebarUserBlock user={user} logout={authContext.logout} />
+      )}
     </aside>
   );
 };

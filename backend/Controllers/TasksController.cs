@@ -122,6 +122,7 @@ namespace backend.Controllers
                 TaskCategory = t.TaskCategory,
                 TaskDescription = t.TaskDescription,
                 RequiredStaffCount = t.RequiredStaffCount,
+                AssignedStaffCount = t.TaskAllocations.Count(a => a.CompletedAt == null),
                 TaskStatus = t.TaskStatus,
                 Priority = t.Priority,
                 Deadline = t.Deadline,
@@ -177,6 +178,7 @@ namespace backend.Controllers
                 TaskCategory = task.TaskCategory,
                 TaskDescription = task.TaskDescription,
                 RequiredStaffCount = task.RequiredStaffCount,
+                AssignedStaffCount = 0,
                 TaskStatus = task.TaskStatus,
                 Priority = task.Priority,
                 Deadline = task.Deadline,
@@ -198,6 +200,7 @@ namespace backend.Controllers
         {
             var task = await _context.InternalTasks
                 .Include(t => t.TaskLogs)
+                .Include(t => t.TaskAllocations)
                 .FirstOrDefaultAsync(t => t.Id == id);
             if (task == null) return NotFound();
 
@@ -222,6 +225,7 @@ namespace backend.Controllers
                 TaskCategory = task.TaskCategory,
                 TaskDescription = task.TaskDescription,
                 RequiredStaffCount = task.RequiredStaffCount,
+                AssignedStaffCount = task.TaskAllocations.Count(a => a.CompletedAt == null),
                 TaskStatus = task.TaskStatus,
                 Priority = task.Priority,
                 Deadline = task.Deadline,

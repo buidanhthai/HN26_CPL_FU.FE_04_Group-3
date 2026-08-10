@@ -1,12 +1,13 @@
 export interface Task {
   id: number;
-  bookingId: number;
+  bookingId?: number;
   spaceAssetId?: number;
   roomNumber?: string;
   bookingCode?: string;
   taskCategory: string;
   taskDescription?: string;
   requiredStaffCount: number;
+  assignedStaffCount: number;
   taskStatus: 'Unassigned' | 'In_Progress' | 'Completed';
   priority: 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
   deadline?: string;
@@ -16,7 +17,15 @@ export interface Task {
     fullName: string;
     avatarUrl?: string;
   };
-  taskLogs?: TaskLog[];
+  taskLogs?: Array<{
+    id: number;
+    userFullName: string;
+    actionDescription: string;
+    timestamp: string;
+  }>;
+  isCustomerRequest?: boolean;
+  customerRequestType?: 'SERVICE' | 'INCIDENT';
+  customerName?: string;
 }
 
 export interface TaskLog {

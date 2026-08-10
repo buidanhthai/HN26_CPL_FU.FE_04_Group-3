@@ -28,13 +28,15 @@ namespace backend.Controllers
 
                 if (task == null) return NotFound();
 
-                if (task.TaskStatus != "Unassigned")
+                var activeAllocs = task.TaskAllocations.Where(a => a.CompletedAt == null).ToList();
+                if (activeAllocs.Any(a => a.StaffId == currentUserId))
                 {
-                    var existingAllocation = task.TaskAllocations.FirstOrDefault(a => a.CompletedAt == null);
-                    var staffName = existingAllocation != null 
-                        ? (await _context.Users.FindAsync(existingAllocation.StaffId))?.FullName 
-                        : "nhân viên khác";
-                    return Conflict(new { message = $"Nhiệm vụ này đã được nhận bởi {staffName}." });
+                    return Conflict(new { message = "Bạn đã nhận nhiệm vụ này rồi." });
+                }
+
+                if (activeAllocs.Count >= task.RequiredStaffCount)
+                {
+                    return Conflict(new { message = "Nhiệm vụ này đã có đủ người nhận." });
                 }
 
                 task.TaskStatus = "In_Progress";
@@ -185,12 +187,16 @@ namespace backend.Controllers
 
             if (task == null) return NotFound();
 
-            task.TaskStatus = "Unassigned";
-
-            var activeAllocs = task.TaskAllocations.Where(a => a.CompletedAt == null).ToList();
-            if (activeAllocs.Any())
+            var activeAlloc = task.TaskAllocations.FirstOrDefault(a => a.StaffId == currentUserId && a.CompletedAt == null);
+            if (activeAlloc != null)
             {
-                _context.TaskAllocations.RemoveRange(activeAllocs);
+                _context.TaskAllocations.Remove(activeAlloc);
+                await _context.SaveChangesAsync();
+            }
+
+            if (!task.TaskAllocations.Any(a => a.CompletedAt == null))
+            {
+                task.TaskStatus = "Unassigned";
             }
 
             await _context.SaveChangesAsync();
