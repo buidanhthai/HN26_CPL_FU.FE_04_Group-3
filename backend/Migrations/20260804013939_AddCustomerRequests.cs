@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -11,31 +11,26 @@ namespace backend.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "CustomerRequests",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    UserId = table.Column<int>(type: "int", nullable: false),
-                    RequestType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false, defaultValue: "SERVICE"),
-                    Title = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Detail = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    RoomName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false, defaultValue: "Pending"),
-                    ResolvedNote = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_CustomerRequests", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_CustomerRequests_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+            // Guard: skip if table was already created outside of EF migrations
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'CustomerRequests')
+                BEGIN
+                    CREATE TABLE [CustomerRequests] (
+                        [Id] int NOT NULL IDENTITY,
+                        [UserId] int NOT NULL,
+                        [RequestType] nvarchar(50) NOT NULL DEFAULT N'SERVICE',
+                        [Title] nvarchar(255) NOT NULL,
+                        [Detail] nvarchar(max) NOT NULL,
+                        [RoomName] nvarchar(255) NOT NULL,
+                        [Status] nvarchar(50) NOT NULL DEFAULT N'Pending',
+                        [ResolvedNote] nvarchar(max) NULL,
+                        [CreatedAt] datetime2 NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+                        CONSTRAINT [PK_CustomerRequests] PRIMARY KEY ([Id]),
+                        CONSTRAINT [FK_CustomerRequests_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+                    );
+                    CREATE INDEX [IX_CustomerRequests_UserId] ON [CustomerRequests] ([UserId]);
+                END
+            ");
 
             migrationBuilder.UpdateData(
                 table: "Booking",
@@ -100,10 +95,7 @@ namespace backend.Migrations
                 column: "PasswordHash",
                 value: "$2a$11$OCMpUcmBqIuKhkAJN6JDU.3tUGu9GS5lB4mPLw.hDi/WXgHGtXzWy");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_CustomerRequests_UserId",
-                table: "CustomerRequests",
-                column: "UserId");
+            // Index is created inside the IF NOT EXISTS block above
         }
 
         /// <inheritdoc />
