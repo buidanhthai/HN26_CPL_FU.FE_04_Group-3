@@ -16,25 +16,9 @@ namespace backend.Data
             try
             {
                 await context.Database.MigrateAsync();
+                await EnsureSchemaUpdatedAsync(context);
                 await SeedBasicDataAsync(context);
                 await SeedAllDemoScenariosAsync(context);
-
-                try
-                {
-                    var alterColumnSql = @"
-                        IF OBJECT_ID('dbo.ServiceRequests', 'U') IS NOT NULL
-                        BEGIN
-                            IF COL_LENGTH('dbo.ServiceRequests', 'ResolvedNote') IS NULL
-                            BEGIN
-                                ALTER TABLE dbo.ServiceRequests ADD ResolvedNote NVARCHAR(MAX) NULL;
-                            END
-                        END";
-                    await context.Database.ExecuteSqlRawAsync(alterColumnSql);
-                }
-                catch (Exception sqlEx)
-                {
-                    Console.WriteLine($"[Seeder Column Migration Warning]: {sqlEx.Message}");
-                }
 
                 await context.SaveChangesAsync();
             }
@@ -49,8 +33,29 @@ namespace backend.Data
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
+            await EnsureSchemaUpdatedAsync(context);
             await SeedBasicDataAsync(context);
             await SeedAllDemoScenariosAsync(context);
+        }
+
+        private static async Task EnsureSchemaUpdatedAsync(AppDbContext context)
+        {
+            try
+            {
+                var alterColumnSql = @"
+                    IF OBJECT_ID('dbo.ServiceRequests', 'U') IS NOT NULL
+                    BEGIN
+                        IF COL_LENGTH('dbo.ServiceRequests', 'ResolvedNote') IS NULL
+                        BEGIN
+                            ALTER TABLE dbo.ServiceRequests ADD ResolvedNote NVARCHAR(MAX) NULL;
+                        END
+                    END";
+                await context.Database.ExecuteSqlRawAsync(alterColumnSql);
+            }
+            catch (Exception sqlEx)
+            {
+                Console.WriteLine($"[Seeder Column Migration Warning]: {sqlEx.Message}");
+            }
         }
 
         public static async Task SeedAllDemoScenariosAsync(AppDbContext context)
