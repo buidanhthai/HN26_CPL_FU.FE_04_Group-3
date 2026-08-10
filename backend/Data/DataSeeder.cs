@@ -65,15 +65,17 @@ namespace backend.Data
 
         public static async Task SeedBasicDataAsync(AppDbContext context)
         {
-            // Seed Users
-            if (!await context.Users.AnyAsync())
+            // Seed Users (Smart sync by Email)
+            var users = SeedData.GetUsers();
+            var existingUsers = await context.Users.Select(u => u.Email).ToListAsync();
+            var usersToAdd = users.Where(u => !existingUsers.Contains(u.Email)).ToList();
+            if (usersToAdd.Any())
             {
-                var users = SeedData.GetUsers();
                 using var transaction = await context.Database.BeginTransactionAsync();
                 try
                 {
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Users ON");
-                    await context.Users.AddRangeAsync(users);
+                    await context.Users.AddRangeAsync(usersToAdd);
                     await context.SaveChangesAsync();
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Users OFF");
                     await transaction.CommitAsync();
@@ -84,11 +86,11 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder Users Error]: {ex.Message}");
                     try
                     {
-                        foreach (var u in users)
+                        foreach (var u in usersToAdd)
                         {
                             u.Id = 0; // let db generate
                         }
-                        await context.Users.AddRangeAsync(users);
+                        await context.Users.AddRangeAsync(usersToAdd);
                         await context.SaveChangesAsync();
                     }
                     catch (Exception fallbackEx)
@@ -98,15 +100,17 @@ namespace backend.Data
                 }
             }
 
-            // Seed SpaceAssets
-            if (!await context.SpaceAssets.AnyAsync())
+            // Seed SpaceAssets (Smart sync by AssetName)
+            var assets = SeedData.GetSpaceAssets();
+            var existingAssets = await context.SpaceAssets.Select(a => a.AssetName).ToListAsync();
+            var assetsToAdd = assets.Where(a => !existingAssets.Contains(a.AssetName)).ToList();
+            if (assetsToAdd.Any())
             {
-                var assets = SeedData.GetSpaceAssets();
                 using var transaction = await context.Database.BeginTransactionAsync();
                 try
                 {
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Space_Asset ON");
-                    await context.SpaceAssets.AddRangeAsync(assets);
+                    await context.SpaceAssets.AddRangeAsync(assetsToAdd);
                     await context.SaveChangesAsync();
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Space_Asset OFF");
                     await transaction.CommitAsync();
@@ -117,11 +121,11 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder SpaceAssets Error]: {ex.Message}");
                     try
                     {
-                        foreach (var a in assets)
+                        foreach (var a in assetsToAdd)
                         {
                             a.Id = 0;
                         }
-                        await context.SpaceAssets.AddRangeAsync(assets);
+                        await context.SpaceAssets.AddRangeAsync(assetsToAdd);
                         await context.SaveChangesAsync();
                     }
                     catch (Exception fallbackEx)
@@ -131,15 +135,17 @@ namespace backend.Data
                 }
             }
 
-            // Seed AddOnServices
-            if (!await context.AddOnServices.AnyAsync())
+            // Seed AddOnServices (Smart sync by ServiceName)
+            var services = SeedData.GetAddOnServices();
+            var existingServices = await context.AddOnServices.Select(s => s.ServiceName).ToListAsync();
+            var servicesToAdd = services.Where(s => !existingServices.Contains(s.ServiceName)).ToList();
+            if (servicesToAdd.Any())
             {
-                var services = SeedData.GetAddOnServices();
                 using var transaction = await context.Database.BeginTransactionAsync();
                 try
                 {
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Add_on_Service ON");
-                    await context.AddOnServices.AddRangeAsync(services);
+                    await context.AddOnServices.AddRangeAsync(servicesToAdd);
                     await context.SaveChangesAsync();
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Add_on_Service OFF");
                     await transaction.CommitAsync();
@@ -150,11 +156,11 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder AddOnServices Error]: {ex.Message}");
                     try
                     {
-                        foreach (var s in services)
+                        foreach (var s in servicesToAdd)
                         {
                             s.Id = 0;
                         }
-                        await context.AddOnServices.AddRangeAsync(services);
+                        await context.AddOnServices.AddRangeAsync(servicesToAdd);
                         await context.SaveChangesAsync();
                     }
                     catch (Exception fallbackEx)
@@ -164,15 +170,17 @@ namespace backend.Data
                 }
             }
 
-            // Seed RoomLayouts
-            if (!await context.RoomLayouts.AnyAsync())
+            // Seed RoomLayouts (Smart sync by AssetId and LayoutName)
+            var layouts = SeedData.GetRoomLayouts();
+            var existingLayouts = await context.RoomLayouts.Select(l => new { l.AssetId, l.LayoutName }).ToListAsync();
+            var layoutsToAdd = layouts.Where(l => !existingLayouts.Any(el => el.AssetId == l.AssetId && el.LayoutName == l.LayoutName)).ToList();
+            if (layoutsToAdd.Any())
             {
-                var layouts = SeedData.GetRoomLayouts();
                 using var transaction = await context.Database.BeginTransactionAsync();
                 try
                 {
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Room_Layout ON");
-                    await context.RoomLayouts.AddRangeAsync(layouts);
+                    await context.RoomLayouts.AddRangeAsync(layoutsToAdd);
                     await context.SaveChangesAsync();
                     await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Room_Layout OFF");
                     await transaction.CommitAsync();
@@ -183,11 +191,11 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder RoomLayouts Error]: {ex.Message}");
                     try
                     {
-                        foreach (var l in layouts)
+                        foreach (var l in layoutsToAdd)
                         {
                             l.Id = 0;
                         }
-                        await context.RoomLayouts.AddRangeAsync(layouts);
+                        await context.RoomLayouts.AddRangeAsync(layoutsToAdd);
                         await context.SaveChangesAsync();
                     }
                     catch (Exception fallbackEx)
