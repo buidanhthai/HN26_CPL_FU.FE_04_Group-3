@@ -11,6 +11,7 @@ interface BookingToolbarProps {
   onSearchChange: (term: string) => void;
   onCreateClick: () => void;
   onRefresh: () => void;
+  userRole?: string;
 }
 
 export const BookingToolbar: React.FC<BookingToolbarProps> = ({
@@ -24,6 +25,7 @@ export const BookingToolbar: React.FC<BookingToolbarProps> = ({
   onSearchChange,
   onCreateClick,
   onRefresh,
+  userRole,
 }) => {
   return (
     <div style={{
@@ -142,22 +144,25 @@ export const BookingToolbar: React.FC<BookingToolbarProps> = ({
         >
           🔄 Làm mới
         </button>
-        <button
-          onClick={onCreateClick}
-          className="btn btn-primary hover-lift"
-          style={{
-            padding: '10px 18px',
-            borderRadius: '8px',
-            fontWeight: 'bold',
-            fontSize: '0.85rem',
-            backgroundColor: 'var(--accent-color)',
-            color: 'white',
-            border: 'none',
-            cursor: 'pointer'
-          }}
-        >
-          ➕ Tạo đơn đặt mới
-        </button>
+        {/* Chỉ USER mới được tạo đơn đặt mới từ trang này */}
+        {userRole === 'USER' && (
+          <button
+            onClick={onCreateClick}
+            className="btn btn-primary hover-lift"
+            style={{
+              padding: '10px 18px',
+              borderRadius: '8px',
+              fontWeight: 'bold',
+              fontSize: '0.85rem',
+              backgroundColor: 'var(--accent-color)',
+              color: 'white',
+              border: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            ➕ Tạo đơn đặt mới
+          </button>
+        )}
       </div>
     </div>
   );

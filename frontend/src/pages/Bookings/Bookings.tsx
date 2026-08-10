@@ -87,6 +87,7 @@ const Bookings: React.FC = () => {
         onSearchChange={setSearchTerm}
         onCreateClick={() => setIsCreateModalOpen(true)}
         onRefresh={fetchBookings}
+        userRole={user?.role}
       />
 
       {/* Data Table */}

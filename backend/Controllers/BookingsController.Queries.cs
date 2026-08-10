@@ -21,32 +21,36 @@ namespace backend.Controllers
             var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
             int userId = string.IsNullOrEmpty(userIdStr) ? 0 : int.Parse(userIdStr);
 
-            var query = _context.Bookings.AsQueryable();
-
+            // USER chỉ thấy booking của chính họ; STAFF/ADMIN thấy tất cả
             bool isUser = string.Equals(userRole, "USER", StringComparison.OrdinalIgnoreCase);
+            var query = _context.Bookings.AsQueryable();
+            if (isUser)
+                query = query.Where(b => b.UserId == userId);
 
             var bookings = await query
                 .Select(b => new BookingDto
                 {
                     Id = b.Id,
-                    UserId = isUser && b.UserId != userId ? 0 : b.UserId,
+                    UserId = b.UserId,
                     AssetId = b.AssetId,
                     LayoutId = b.LayoutId,
                     StartTime = b.StartTime,
                     EndTime = b.EndTime,
-                    BookingStatus = isUser && b.UserId != userId ? "Confirmed" : b.BookingStatus,
-                    PaymentDeadline = isUser && b.UserId != userId ? null : b.PaymentDeadline,
-                    CustomSetupNote = isUser && b.UserId != userId ? null : b.CustomSetupNote,
-                    SnapshotBasePrice = isUser && b.UserId != userId ? 0m : b.SnapshotBasePrice,
-                    SnapshotPriceModifier = isUser && b.UserId != userId ? 0m : b.SnapshotPriceModifier,
+                    BookingStatus = b.BookingStatus,
+                    PaymentDeadline = b.PaymentDeadline,
+                    CustomSetupNote = b.CustomSetupNote,
+                    SnapshotBasePrice = b.SnapshotBasePrice,
+                    SnapshotPriceModifier = b.SnapshotPriceModifier,
                     CreatedAt = b.CreatedAt,
-                    BookingCode = isUser && b.UserId != userId ? "MASKED" : b.BookingCode,
-                    CustomerName = isUser && b.UserId != userId ? "Đã được đặt" : b.CustomerName,
-                    CustomerPhone = isUser && b.UserId != userId ? "Liên hệ lễ tân" : b.CustomerPhone,
-                    CreatedByUserId = isUser && b.UserId != userId ? null : b.CreatedByUserId,
-                    SetupTaskStatus = isUser && b.UserId != userId ? null : (b.InternalTasks.FirstOrDefault(t => t.TaskCategory == "LOGISTICS") != null ? b.InternalTasks.FirstOrDefault(t => t.TaskCategory == "LOGISTICS")!.TaskStatus : "Unassigned"),
-                    Rating = isUser && b.UserId != userId ? null : b.Rating,
-                    ReviewComment = isUser && b.UserId != userId ? null : b.ReviewComment
+                    BookingCode = b.BookingCode,
+                    CustomerName = b.CustomerName,
+                    CustomerPhone = b.CustomerPhone,
+                    CreatedByUserId = b.CreatedByUserId,
+                    SetupTaskStatus = b.InternalTasks.FirstOrDefault(t => t.TaskCategory == "LOGISTICS") != null
+                        ? b.InternalTasks.FirstOrDefault(t => t.TaskCategory == "LOGISTICS")!.TaskStatus
+                        : "Unassigned",
+                    Rating = b.Rating,
+                    ReviewComment = b.ReviewComment
                 }).ToListAsync();
 
             return Ok(bookings);
