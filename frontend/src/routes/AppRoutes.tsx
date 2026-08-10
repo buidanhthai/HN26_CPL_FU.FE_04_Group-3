@@ -17,6 +17,7 @@ import SpaceAssets from '../pages/SpaceAssets';
 import ServiceRequests from '../pages/ServiceRequests';
 import HistoryReviews from '../pages/HistoryReviews';
 import UserRequestsManagement from '../pages/UserRequestsManagement';
+import RevenueReport from '../pages/RevenueReport/RevenueReport';
 
 // Guards
 import ProtectedRoute from './ProtectedRoute';
@@ -52,6 +53,11 @@ const AppRoutes: React.FC = () => {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/user-requests" element={<UserRequestsManagement />} />
             <Route path="/space-assets" element={<SpaceAssets />} />
+          </Route>
+
+          {/* ADMIN only: Báo cáo doanh thu */}
+          <Route element={<RoleProtectedRoute allowedRoles={['ADMIN']} redirectTo="/dashboard" />}>
+            <Route path="/revenue-report" element={<RevenueReport />} />
           </Route>
         </Route>
       </Route>

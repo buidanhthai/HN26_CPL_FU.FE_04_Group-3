@@ -67,16 +67,6 @@ const Sidebar: React.FC = () => {
               }}>
                 CozySpace<span style={{ color: 'var(--accent-hover)' }}>.</span>
               </h2>
-              <p style={{
-                margin: '2px 0 0 0',
-                fontSize: '0.65rem',
-                fontWeight: 'bold',
-                color: 'var(--secondary-text)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px'
-              }}>
-                Workspace Portal
-              </p>
             </div>
           </div>
         </Link>
@@ -123,17 +113,17 @@ const Sidebar: React.FC = () => {
               <NavLink to="/space-assets" style={linkStyle}>
                 <span>🏢</span> Thiết lập tài sản
               </NavLink>
+              {user.role === 'ADMIN' && (
+                <NavLink to="/revenue-report" style={linkStyle}>
+                  <span>📈</span> Báo cáo doanh thu
+                </NavLink>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      <div style={{ padding: '20px 24px', borderTop: '1px solid var(--border-color)', fontSize: '0.8rem', color: 'var(--secondary-text)' }}>
-        <span>Đang đăng nhập: </span>
-        <div style={{ fontWeight: 'bold', color: 'var(--primary-text)', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {user?.fullName || 'Khách'}
-        </div>
-      </div>
+
     </aside>
   );
 };
