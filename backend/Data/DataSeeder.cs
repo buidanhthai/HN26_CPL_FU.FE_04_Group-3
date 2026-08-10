@@ -16,6 +16,7 @@ namespace backend.Data
             try
             {
                 await context.Database.MigrateAsync();
+                await SeedBasicDataAsync(context);
 
                 try
                 {
@@ -59,6 +60,142 @@ namespace backend.Data
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
+            await SeedBasicDataAsync(context);
+        }
+
+        public static async Task SeedBasicDataAsync(AppDbContext context)
+        {
+            // Seed Users
+            if (!await context.Users.AnyAsync())
+            {
+                var users = SeedData.GetUsers();
+                using var transaction = await context.Database.BeginTransactionAsync();
+                try
+                {
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Users ON");
+                    await context.Users.AddRangeAsync(users);
+                    await context.SaveChangesAsync();
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Users OFF");
+                    await transaction.CommitAsync();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine($"[Seeder Users Error]: {ex.Message}");
+                    try
+                    {
+                        foreach (var u in users)
+                        {
+                            u.Id = 0; // let db generate
+                        }
+                        await context.Users.AddRangeAsync(users);
+                        await context.SaveChangesAsync();
+                    }
+                    catch (Exception fallbackEx)
+                    {
+                        Console.WriteLine($"[Seeder Users Fallback Error]: {fallbackEx.Message}");
+                    }
+                }
+            }
+
+            // Seed SpaceAssets
+            if (!await context.SpaceAssets.AnyAsync())
+            {
+                var assets = SeedData.GetSpaceAssets();
+                using var transaction = await context.Database.BeginTransactionAsync();
+                try
+                {
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Space_Asset ON");
+                    await context.SpaceAssets.AddRangeAsync(assets);
+                    await context.SaveChangesAsync();
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Space_Asset OFF");
+                    await transaction.CommitAsync();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine($"[Seeder SpaceAssets Error]: {ex.Message}");
+                    try
+                    {
+                        foreach (var a in assets)
+                        {
+                            a.Id = 0;
+                        }
+                        await context.SpaceAssets.AddRangeAsync(assets);
+                        await context.SaveChangesAsync();
+                    }
+                    catch (Exception fallbackEx)
+                    {
+                        Console.WriteLine($"[Seeder SpaceAssets Fallback Error]: {fallbackEx.Message}");
+                    }
+                }
+            }
+
+            // Seed AddOnServices
+            if (!await context.AddOnServices.AnyAsync())
+            {
+                var services = SeedData.GetAddOnServices();
+                using var transaction = await context.Database.BeginTransactionAsync();
+                try
+                {
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Add_on_Service ON");
+                    await context.AddOnServices.AddRangeAsync(services);
+                    await context.SaveChangesAsync();
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Add_on_Service OFF");
+                    await transaction.CommitAsync();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine($"[Seeder AddOnServices Error]: {ex.Message}");
+                    try
+                    {
+                        foreach (var s in services)
+                        {
+                            s.Id = 0;
+                        }
+                        await context.AddOnServices.AddRangeAsync(services);
+                        await context.SaveChangesAsync();
+                    }
+                    catch (Exception fallbackEx)
+                    {
+                        Console.WriteLine($"[Seeder AddOnServices Fallback Error]: {fallbackEx.Message}");
+                    }
+                }
+            }
+
+            // Seed RoomLayouts
+            if (!await context.RoomLayouts.AnyAsync())
+            {
+                var layouts = SeedData.GetRoomLayouts();
+                using var transaction = await context.Database.BeginTransactionAsync();
+                try
+                {
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Room_Layout ON");
+                    await context.RoomLayouts.AddRangeAsync(layouts);
+                    await context.SaveChangesAsync();
+                    await context.Database.ExecuteSqlRawAsync("SET IDENTITY_INSERT Room_Layout OFF");
+                    await transaction.CommitAsync();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    Console.WriteLine($"[Seeder RoomLayouts Error]: {ex.Message}");
+                    try
+                    {
+                        foreach (var l in layouts)
+                        {
+                            l.Id = 0;
+                        }
+                        await context.RoomLayouts.AddRangeAsync(layouts);
+                        await context.SaveChangesAsync();
+                    }
+                    catch (Exception fallbackEx)
+                    {
+                        Console.WriteLine($"[Seeder RoomLayouts Fallback Error]: {fallbackEx.Message}");
+                    }
+                }
+            }
         }
 
         private static async Task SeedTaskLogAsync(AppDbContext context, int taskId, string user, string action, int minutesAgo)
