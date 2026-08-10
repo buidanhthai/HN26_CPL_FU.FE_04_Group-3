@@ -17,6 +17,7 @@ namespace backend.Data
             {
                 await context.Database.MigrateAsync();
                 await SeedBasicDataAsync(context);
+                await SeedAllDemoScenariosAsync(context);
 
                 try
                 {
@@ -35,18 +36,6 @@ namespace backend.Data
                     Console.WriteLine($"[Seeder Column Migration Warning]: {sqlEx.Message}");
                 }
 
-                // Commented out to prevent seeding mock transactional data and avoid conflicts
-                // await SeedActiveDashboardBookingAsync(context);
-                // await SeedBobOverdueBookingAsync(context);
-                // await SeedStaffOperationalTasksAsync(context);
-                // await SeedCustomerRequestsAsync(context);
-                // await Seeders.MaintenanceSeeder.SeedMaintenanceDataAsync(context);
-                // await Seeders.OverdueBookingSeeder.SeedOverdueBookingAsync(context);
-                // await Seeders.HappyPathSeeder.SeedHappyPathAsync(context);
-                // await Seeders.ExceptionPathSeeder.SeedExceptionPathsAsync(context);
-                // await Seeders.EdgeCasePathSeeder.SeedEdgeCasesAsync(context);
-                // await Seeders.BoundaryDataSeeder.SeedBoundaryDataAsync(context);
-
                 await context.SaveChangesAsync();
             }
             catch (Exception ex)
@@ -61,6 +50,30 @@ namespace backend.Data
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await context.Database.MigrateAsync();
             await SeedBasicDataAsync(context);
+            await SeedAllDemoScenariosAsync(context);
+        }
+
+        public static async Task SeedAllDemoScenariosAsync(AppDbContext context)
+        {
+            try
+            {
+                await SeedActiveDashboardBookingAsync(context);
+                await SeedBobOverdueBookingAsync(context);
+                await SeedStaffOperationalTasksAsync(context);
+                await SeedCustomerRequestsAsync(context);
+                await Seeders.MaintenanceSeeder.SeedMaintenanceDataAsync(context);
+                await Seeders.OverdueBookingSeeder.SeedOverdueBookingAsync(context);
+                await Seeders.HappyPathSeeder.SeedHappyPathAsync(context);
+                await Seeders.ExceptionPathSeeder.SeedExceptionPathsAsync(context);
+                await Seeders.EdgeCasePathSeeder.SeedEdgeCasesAsync(context);
+                await Seeders.BoundaryDataSeeder.SeedBoundaryDataAsync(context);
+                await context.SaveChangesAsync();
+                Console.WriteLine("[Seeder]: All demo scenarios seeded successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Seeder All Demo Scenarios Error]: {ex.Message}");
+            }
         }
 
         public static async Task SeedBasicDataAsync(AppDbContext context)
