@@ -10,9 +10,10 @@ interface CreateTaskFormProps {
     priority: string;
     deadline?: string;
   }) => Promise<void>;
+  onClose?: () => void;
 }
 
-export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate }) => {
+export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate, onClose }) => {
   const [bookingId, setBookingId] = useState<number>(1);
   const [taskCategory, setTaskCategory] = useState('LOGISTICS');
   const [taskDescription, setTaskDescription] = useState('');
@@ -42,6 +43,7 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate }) => {
       });
       setTaskDescription('');
       setDeadline('');
+      onClose?.();
     } catch (err) {
       console.error(err);
       setError('Lỗi khi tạo công việc.');
@@ -51,10 +53,12 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate }) => {
   };
 
   return (
-    <div className="panel-card" style={{ height: 'fit-content' }}>
-      <h2 className="panel-title" style={{ fontFamily: 'var(--font-title)', color: 'var(--primary-text)' }}>
-        Tạo Task thủ công
-      </h2>
+    <div className={onClose ? "" : "panel-card"} style={{ height: 'fit-content', border: onClose ? 'none' : undefined, boxShadow: onClose ? 'none' : undefined, padding: onClose ? '0' : undefined }}>
+      {!onClose && (
+        <h2 className="panel-title" style={{ fontFamily: 'var(--font-title)', color: 'var(--primary-text)' }}>
+          Tạo Task thủ công
+        </h2>
+      )}
 
       {error && (
         <div className="alert-box alert-error">
@@ -76,6 +80,7 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate }) => {
             <option value="TECHNICAL">TECHNICAL (Kỹ thuật)</option>
             <option value="F&B">F&B (Phục vụ nước/trà)</option>
             <option value="LOGISTICS">LOGISTICS (Hậu cần/Bàn ghế)</option>
+            <option value="CLEANING">CLEANING (Dọn dẹp vệ sinh)</option>
           </select>
         </div>
 
@@ -148,9 +153,16 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onCreate }) => {
           />
         </div>
 
-        <Button type="submit" className="mt-2 w-full" disabled={submitting}>
-          {submitting ? 'Đang tạo...' : 'Tạo công việc'}
-        </Button>
+        <div className="flex gap-2 mt-2 w-full">
+          {onClose && (
+            <Button type="button" variant="secondary" className="w-1/2" onClick={onClose}>
+              Hủy
+            </Button>
+          )}
+          <Button type="submit" className={onClose ? "w-1/2" : "w-full"} disabled={submitting}>
+            {submitting ? 'Đang tạo...' : 'Tạo công việc'}
+          </Button>
+        </div>
       </form>
     </div>
   );

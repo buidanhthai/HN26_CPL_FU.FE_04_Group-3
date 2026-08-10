@@ -18,6 +18,7 @@ import ServiceRequests from '../pages/ServiceRequests';
 import HistoryReviews from '../pages/HistoryReviews';
 import UserRequestsManagement from '../pages/UserRequestsManagement';
 import RevenueReport from '../pages/RevenueReport/RevenueReport';
+import UserManagement from '../pages/UserManagement';
 
 // Guards
 import ProtectedRoute from './ProtectedRoute';
@@ -53,6 +54,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/user-requests" element={<UserRequestsManagement />} />
             <Route path="/space-assets" element={<SpaceAssets />} />
+            <Route path="/user-management" element={<UserManagement />} />
           </Route>
 
           {/* ADMIN only: Báo cáo doanh thu */}

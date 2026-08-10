@@ -237,6 +237,7 @@ namespace backend.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "ADMIN")]
         public async Task<IActionResult> DeleteTask(int id)
         {
             var task = await _context.InternalTasks.FindAsync(id);

@@ -118,6 +118,9 @@ const Sidebar: React.FC = () => {
                   <span>📈</span> Báo cáo doanh thu
                 </NavLink>
               )}
+              <NavLink to="/user-management" style={linkStyle}>
+                <span>👥</span> Quản lý người dùng
+              </NavLink>
             </div>
           )}
         </div>

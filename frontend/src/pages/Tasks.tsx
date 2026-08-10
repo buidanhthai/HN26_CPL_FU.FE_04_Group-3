@@ -10,6 +10,7 @@ const Tasks: React.FC = () => {
   const { user } = useContext(AuthContext) || {};
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   // Filter States
   const [search, setSearch] = useState('');
@@ -94,10 +95,21 @@ const Tasks: React.FC = () => {
 
   return (
     <div className="pb-10">
-      <h1 className="page-title">Điều phối Hậu cần & Nhiệm vụ</h1>
-      <p className="page-desc">
-        Quản lý và thực thi các công việc chuẩn bị cho phòng họp / chỗ ngồi ca trực.
-      </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
+        <div>
+          <h1 className="page-title" style={{ margin: 0 }}>Điều phối Hậu cần & Nhiệm vụ</h1>
+          <p className="page-desc" style={{ margin: '4px 0 0 0' }}>
+            Quản lý và thực thi các công việc chuẩn bị cho phòng họp / chỗ ngồi ca trực.
+          </p>
+        </div>
+        <button 
+          onClick={() => setShowCreateModal(true)} 
+          className="btn btn-primary text-sm font-bold flex items-center gap-1"
+          style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer' }}
+        >
+          ➕ Tạo việc khẩn cấp
+        </button>
+      </div>
 
       {/* Filter Toolbar */}
       <TaskToolbar
@@ -118,7 +130,7 @@ const Tasks: React.FC = () => {
         onRefresh={fetchTasks}
       />
 
-      <div className="layout-grid-sidebar">
+      <div style={{ width: '100%' }}>
         {/* Tasks List */}
         <TaskPool
           tasks={tasks}
@@ -130,10 +142,16 @@ const Tasks: React.FC = () => {
           onUnassign={handleUnassign}
           onDelete={handleDelete}
         />
-
-        {/* Create Task Form */}
-        <CreateTaskForm onCreate={handleCreate} />
       </div>
+
+      {showCreateModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
+          <div className="modal-content" style={{ width: '480px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Tạo nhiệm vụ khẩn cấp</div>
+            <CreateTaskForm onCreate={handleCreate} onClose={() => setShowCreateModal(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
