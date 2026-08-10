@@ -123,6 +123,9 @@ const Sidebar: React.FC = () => {
               <NavLink to="/space-assets" style={linkStyle}>
                 <span>🏢</span> Thiết lập tài sản
               </NavLink>
+              <NavLink to="/user-management" style={linkStyle}>
+                <span>👥</span> Quản lý người dùng
+              </NavLink>
             </div>
           )}
         </div>
