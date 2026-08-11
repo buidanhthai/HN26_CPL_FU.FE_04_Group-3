@@ -36,7 +36,7 @@ export interface TaskLog {
 }
 
 export interface CreateTaskRequest {
-  bookingId: number;
+  bookingId?: number;
   spaceAssetId?: number;
   taskCategory: string;
   taskDescription?: string;

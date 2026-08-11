@@ -18,5 +18,6 @@ COPY --from=build /app/publish .
 # Default PORT config
 EXPOSE 5201
 ENV PORT=5201
+ENV DOTNET_USE_POLLING_FILE_WATCHER=true
 
 ENTRYPOINT ["dotnet", "backend.dll"]
